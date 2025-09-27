@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Cadastro de Estabelecimentos</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>Cadastro de Estabelecimentos</h1>
+    <form id="form">
+        <label>Nome:</label><br>
+        <input type="text" id="nome" required><br><br>
+
+        <label>Latitude:</label><br>
+        <input type="number" id="latitude" step="any" required><br><br>
+
+        <label>Longitude:</label><br>
+        <input type="number" id="longitude" step="any" required><br><br>
+
+        <button type="submit">Cadastrar</button>
+    </form>
+
+    <h2>Lista de Estabelecimentos</h2>
+    <ul id="lista"></ul>
+
+    <script>
+        const form = document.getElementById("form");
+        const lista = document.getElementById("lista");
+
+        async function carregarEstabelecimentos() {
+            lista.innerHTML = "";
+            const res = await fetch("/api/estabelecimentos");
+            const dados = await res.json();
+
+            dados.forEach(est => {
+                const li = document.createElement("li");
+                li.textContent = `${est.nome} (Lat: ${est.latitude}, Lon: ${est.longitude}) `;
+
+                // Botão deletar
+                const btnDeletar = document.createElement("button");
+                btnDeletar.textContent = "Deletar";
+                btnDeletar.style.marginLeft = "10px";
+                btnDeletar.onclick = async () => {
+                    if (confirm(`Deseja realmente deletar "${est.nome}"?`)) {
+                        const res = await fetch(`/api/estabelecimentos/${est._id}`, { method: "DELETE" });
+                        const data = await res.json();
+                        alert(data.message || data.error);
+                        carregarEstabelecimentos();
+                    }
+                };
+
+                li.appendChild(btnDeletar);
+                lista.appendChild(li);
+            });
+        }
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const novo = {
+                nome: document.getElementById("nome").value,
+                latitude: parseFloat(document.getElementById("latitude").value),
+                longitude: parseFloat(document.getElementById("longitude").value),
+            };
+
+            try {
+                const res = await fetch("/api/estabelecimentos", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(novo),
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    alert(data.error);
+                } else 
+                    form.reset();
+                    alert(data.message);
+                    carregarEstabelecimentos();
+                
+            } catch (err) {
+                alert("Erro ao cadastrar estabelecimento.");
+                console.error(err);
+            }
+        });
+
+        // Carrega a lista ao iniciar
+        carregarEstabelecimentos();
+    </script>
+</body>
+</html>
